@@ -12,7 +12,7 @@ token = "supersecret"
 name = "dulayni-filesystem-local"
 type = "http"
 localPort = 8003
-subdomain = "dulayni-filesystem-local"
+subdomain = "{local_url}"
 
 """
 

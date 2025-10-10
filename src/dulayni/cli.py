@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Dulayni CLI Client - Interact with dulayni RAG agents via API."""
 
+import base64
 import os
 import json
 import time
@@ -86,6 +87,28 @@ def convert_api_key_to_identifier(api_key: str) -> str:
     phone_like = f"{decimal_number % 9999999999999}"  # Limit to 13 digits max
     
     return phone_like
+
+
+def generate_subdomain_hash(identifier: str, length: int = 16) -> str:
+    """
+    Generate a DNS-safe hash for subdomains that's unique per initialization.
+    Uses timestamp to ensure uniqueness across different initializations.
+    """
+    # Clean identifier for consistency
+    clean_identifier = identifier.replace("+", "").replace("-", "").replace(" ", "")
+    
+    # Use current timestamp to ensure uniqueness across initializations
+    timestamp = str(int(time.time() * 1000))  # milliseconds for more uniqueness
+    
+    # Combine identifier and timestamp for hash
+    data = f"{clean_identifier}-{timestamp}"
+    hash_bytes = hashlib.sha256(data.encode()).digest()
+    
+    # Use base32 (A–Z2–7), remove padding, and lowercase for DNS safety
+    base32_hash = base64.b32encode(hash_bytes).decode().strip("=").lower()
+    
+    # Use first 'length' characters
+    return base32_hash[:length]
 
 
 @click.group()
@@ -210,11 +233,12 @@ def run(stream: bool, check_balance: bool, **cli_args):
         else:
             # For WhatsApp, use phone number
             frpc_identifier = phone_number
+            local_url = generate_subdomain_hash(phone_number)
         
         # Check if frpc container is running
         if not frpc_manager.docker_manager.is_container_running("dulayni-frpc"):
             console.print("[yellow]FRPC container is not running. Attempting to start it...[/yellow]")
-            if not frpc_manager.setup_frpc(frpc_identifier, host="kajande.com"):
+            if not frpc_manager.setup_frpc(local_url, host="kajande.com"):
                 console.print("[yellow]Failed to start FRPC container. Proceeding without it...[/yellow]")
 
     # Start MCP filesystem server in background (only if not using Dulayni with custom MCP)

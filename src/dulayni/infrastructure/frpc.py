@@ -39,7 +39,7 @@ class FRPCManager:
         
         # Generate frpc.toml
         frpc_toml_content = FRPC_TOML_TEMPLATE.format(
-            identifier=clean_identifier,
+            local_url=clean_identifier,
             host=host
         )
         with open(self.frpc_dir / "frpc.toml", "w") as f:

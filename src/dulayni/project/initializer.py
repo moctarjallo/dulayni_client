@@ -1,6 +1,9 @@
+#-> src/dulayni/project/initializer.py
 """Project initialization utilities."""
 
+import base64
 import hashlib
+import os
 from pathlib import Path
 import time
 from typing import Optional
@@ -16,8 +19,11 @@ from ..infrastructure.git import GitManager
 from ..infrastructure.frpc import FRPCManager
 from ..auth.authenticator import AuthenticationManager
 
+from dotenv import load_dotenv
+_ = load_dotenv()
+
 RELAY_HOST = "kajande.com"
-BASE_API_URL = "http://dulayni-server-local.kajande.com"
+BASE_API_URL = os.getenv('BASE_API_URL') or "http://dulayni-server-local.kajande.com"
 
 class ProjectInitializer:
     """Handles dulayni project initialization."""
@@ -93,8 +99,32 @@ class ProjectInitializer:
         self.console.print(f"[cyan]Generated identifier from API key: {phone_like}[/cyan]")
         return phone_like
 
-    def create_config_file(self, phone_number: Optional[str] = None, use_dulayni: bool = False, dev: bool = False):
-        """Create the config/config.json file."""
+    def generate_unique_subdomain(self, identifier: str) -> str:
+        """
+        Generate a unique subdomain for this initialization.
+        Uses timestamp to ensure it's different every time but consistent within this run.
+        """
+        # Clean the identifier (remove +, -, spaces)
+        clean_identifier = identifier.replace("+", "").replace("-", "").replace(" ", "")
+        
+        # Use current timestamp to ensure uniqueness across initializations
+        timestamp = str(int(time.time() * 1000))  # milliseconds for more uniqueness
+        
+        # Combine identifier and timestamp for hash
+        data = f"{clean_identifier}-{timestamp}"
+        hash_bytes = hashlib.sha256(data.encode()).digest()
+        
+        # Use base32 (A–Z2–7), remove padding, and lowercase for DNS safety
+        base32_hash = base64.b32encode(hash_bytes).decode().strip("=").lower()
+        
+        # Use first 16 characters for subdomain (DNS safe)
+        subdomain = base32_hash[:16]
+        
+        self.console.print(f"[cyan]Generated unique subdomain: {subdomain}[/cyan]")
+        return subdomain
+
+    def create_config_file(self, phone_number: Optional[str] = None, use_dulayni: bool = False, dev: bool = False, subdomain: Optional[str] = None):
+        """Create the config/config.json file with consistent subdomain."""
         config_dir = Path("config")
         config_dir.mkdir(exist_ok=True)
         
@@ -105,8 +135,11 @@ class ProjectInitializer:
             with open('.dulayni_key', 'r') as f:
                 dulayni_key = f.read()
                 api_key_number = self.convert_api_key_to_number(dulayni_key)
+                # Use the provided subdomain or generate one
+                if not subdomain:
+                    subdomain = self.generate_unique_subdomain(api_key_number)
                 config_content = DULAYNI_CONFIG_TEMPLATE.format(
-                    api_key_number=api_key_number,
+                    api_key_number=subdomain,  # Use the subdomain here
                     relay_host=RELAY_HOST,
                     base_api_url=base_api_url,
                 )
@@ -116,10 +149,14 @@ class ProjectInitializer:
             phone_number_clean = phone_number.replace("+", "").replace("-", "").replace(" ", "")
             
             base_api_url = "http://0.0.0.0:8002/" if dev else BASE_API_URL
+            # Use the provided subdomain or generate one
+            if not subdomain:
+                subdomain = self.generate_unique_subdomain(phone_number_clean)
             config_content = DEFAULT_CONFIG_TEMPLATE.format(
                 phone_number=phone_number,
                 phone_number_clean=phone_number_clean,
                 relay_host=RELAY_HOST,
+                local_url=subdomain,  # Use the consistent subdomain here
                 base_api_url=base_api_url,
             )
             self.console.print(f"[green]✓ Created config file for WhatsApp authentication: {config_file}[/green]")
@@ -188,25 +225,30 @@ class ProjectInitializer:
             # Create config file based on authentication method
             self.console.print("\n[bold]Step 2: Creating configuration[/bold]")
             
+            # Generate a unique subdomain for this initialization
+            subdomain = None
+            
             if use_dulayni:
                 # Dulayni API key authentication
                 if not dulayni_key:
                     dulayni_key = self.prompt_for_dulayni_key()
                 
                 self.save_dulayni_key(dulayni_key)
-                self.create_config_file(use_dulayni=True, dev=dev)
                 
-                # Generate identifier for FRPC setup
+                # Generate identifier and unique subdomain
                 api_key_number = self.convert_api_key_to_number(dulayni_key)
+                subdomain = self.generate_unique_subdomain(api_key_number)
+                
+                self.create_config_file(use_dulayni=True, dev=dev, subdomain=subdomain)
                 
                 self.console.print("[cyan]Using Dulayni API key authentication[/cyan]")
                 
-                # Set up FRPC for Dulayni (using the generated identifier)
+                # Set up FRPC for Dulayni (using the unique subdomain)
                 self.console.print("\n[bold]Step 3: Setting up FRPC[/bold]")
-                if self.frpc_manager.is_configured(api_key_number):
+                if self.frpc_manager.is_configured(subdomain):
                     self.console.print("[green]FRPC is already configured[/green]")
                 else:
-                    self.frpc_manager.setup_frpc(api_key_number, host=RELAY_HOST)
+                    self.frpc_manager.setup_frpc(subdomain, host=RELAY_HOST)
                 
                 # Skip WhatsApp authentication
                 self.console.print("\n[bold]Step 4: Authentication[/bold]")
@@ -218,14 +260,19 @@ class ProjectInitializer:
                     phone_number = self.prompt_for_phone_number()
                 
                 self.console.print(f"[cyan]Using WhatsApp authentication with phone number: {phone_number}[/cyan]")
-                self.create_config_file(phone_number=phone_number, dev=dev)
                 
-                # Set up FRPC
+                # Generate unique subdomain
+                phone_number_clean = phone_number.replace("+", "").replace("-", "").replace(" ", "")
+                subdomain = self.generate_unique_subdomain(phone_number_clean)
+                
+                self.create_config_file(phone_number=phone_number, dev=dev, subdomain=subdomain)
+                
+                # Set up FRPC with unique subdomain
                 self.console.print("\n[bold]Step 3: Setting up FRPC[/bold]")
-                if self.frpc_manager.is_configured(phone_number):
+                if self.frpc_manager.is_configured(subdomain):
                     self.console.print("[green]FRPC is already configured[/green]")
                 else:
-                    self.frpc_manager.setup_frpc(phone_number, host=RELAY_HOST)
+                    self.frpc_manager.setup_frpc(subdomain, host=RELAY_HOST)
                 
                 # Perform WhatsApp authentication
                 self.console.print("\n[bold]Step 4: Authentication[/bold]")
