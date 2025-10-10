@@ -16,8 +16,8 @@ from ..infrastructure.git import GitManager
 from ..infrastructure.frpc import FRPCManager
 from ..auth.authenticator import AuthenticationManager
 
-RELAY_HOST = "157.230.76.226"
-BASE_API_URL = "https://dulayni.kajande.com"
+RELAY_HOST = "kajande.com"
+BASE_API_URL = "http://dulayni-server-local.kajande.com"
 
 class ProjectInitializer:
     """Handles dulayni project initialization."""

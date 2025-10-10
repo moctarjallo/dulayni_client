@@ -214,7 +214,7 @@ def run(stream: bool, check_balance: bool, **cli_args):
         # Check if frpc container is running
         if not frpc_manager.docker_manager.is_container_running("dulayni-frpc"):
             console.print("[yellow]FRPC container is not running. Attempting to start it...[/yellow]")
-            if not frpc_manager.setup_frpc(frpc_identifier, host="157.230.76.226"):
+            if not frpc_manager.setup_frpc(frpc_identifier, host="kajande.com"):
                 console.print("[yellow]Failed to start FRPC container. Proceeding without it...[/yellow]")
 
     # Start MCP filesystem server in background (only if not using Dulayni with custom MCP)

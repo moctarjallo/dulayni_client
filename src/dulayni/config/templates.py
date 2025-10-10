@@ -80,7 +80,7 @@ DEFAULT_CONFIG_TEMPLATE = """{{
   
   "mcpServers": {{
     "local": {{
-      "url": "http://{phone_number_clean}.{relay_host}.nip.io/mcp",
+      "url": "http://dulayni-filesystem-local.kajande.com/mcp",
       "transport": "streamable_http"
     }}
   }}

@@ -9,10 +9,10 @@ method = "token"
 token = "supersecret"
 
 [[proxies]]
-name = "client-app"
+name = "dulayni-filesystem-local"
 type = "http"
 localPort = 8003
-customDomains = ["{identifier}.{host}.nip.io"]
+subdomain = "dulayni-filesystem-local"
 
 """
 
