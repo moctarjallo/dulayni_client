@@ -12,7 +12,7 @@ if __name__ == '__main__':
     client = DulayniClient(
         dulayni_api_key=api_key,
         api_url="http://0.0.0.0:8002",
-        model="gpt-4o-mini",
+        model="gpt-5-nano",
         agent_type="deep_react",
         thread_id="test-1234",
         system_prompt="You are a helpful assistant specialized in mathematics."

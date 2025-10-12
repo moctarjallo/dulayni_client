@@ -167,7 +167,7 @@ dulayni logout
 
 ### CLI Options for `dulayni run`
 
-* `-m, --model`: Model name (default: `gpt-4o-mini`)
+* `-m, --model`: Model name (default: `gpt-5-nano`)
 * `-p, --phone-number`: Your phone number for authentication
 * `-k, --dulayni-key`: Dulayni API key for authentication
 * `-q, --query`: Query string for batch mode
@@ -239,7 +239,7 @@ The main client class for interacting with dulayni agents.
 * `api_url (str)`: URL of the Dulayni API server
 * `phone_number (str)`: Phone number for WhatsApp authentication
 * `dulayni_api_key (str)`: API key for Dulayni authentication
-* `model (str)`: Model name to use (default: `"gpt-4o-mini"`)
+* `model (str)`: Model name to use (default: `"gpt-5-nano"`)
 * `agent_type (str)`: Type of agent (`"react"` or `"deep_react"`)
 * `thread_id (str)`: Thread ID for conversation continuity
 * `system_prompt (str)`: Custom system prompt for the agent

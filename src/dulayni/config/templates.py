@@ -65,7 +65,7 @@ DEFAULT_CONFIG_TEMPLATE = """{{
   "api_url": "{base_api_url}",
   
   "agent": {{
-    "model": "gpt-4o-mini",
+    "model": "gpt-5-nano",
     "agent_type": "deep_react",
     "system_prompt": "You are a helpful assistant for customer support tasks.",
     "startup_timeout": 30.0,

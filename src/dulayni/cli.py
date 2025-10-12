@@ -144,7 +144,7 @@ def init(phone_number: Optional[str], dulayni_key: Optional[str], auth_method: O
     help="Path to configuration JSON file",
 )
 @click.option(
-    "--model", "-m", type=click.Choice(["gpt-4o", "gpt-4o-mini"]), help="Model name"
+    "--model", "-m", type=click.Choice(["gpt-4o", "gpt-5-nano"]), help="Model name"
 )
 @click.option("--query", "-q", type=str, help="Query string for batch mode")
 @click.option(
